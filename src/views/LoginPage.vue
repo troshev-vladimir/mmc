@@ -1,6 +1,6 @@
 <template lang="pug">
   .body
-    the-login(:prev-page="prevPage", @error="openModal")
+    the-login(:key="$route.fullPath", :prev-page="prevPage", @error="openModal")
     modal-note(
       v-if="modalErrorText",
       :title="$t('error')",

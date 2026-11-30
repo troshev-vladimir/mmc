@@ -20,7 +20,7 @@
 
 <script lang="ts">
 import '@/assets/styles/style.sass'
-import { Component, Vue, Watch } from 'vue-property-decorator'
+import { Component, Provide, Vue, Watch } from 'vue-property-decorator'
 import TheHeader from '@/components/_layout/TheHeader.vue'
 import api from '@/api'
 import { vxm } from '@/vuex'
@@ -38,6 +38,12 @@ import TheFooter from '@/components/_layout/TheFooter.vue'
   },
 })
 export default class App extends Vue {
+  @Provide() readonly initialAuthentication = {
+    fullPath: this.$router.resolve(window.location.pathname + window.location.search + window.location.hash).route.fullPath,
+    used: false,
+    result: api.authorize.isAuthenticated(true),
+  }
+
   isFooter = false
 
   @Meta
@@ -128,9 +134,9 @@ export default class App extends Vue {
 
   async created() {
     api.authorize.getUser()
-    api.authorize.isAuthenticated().then((res) => {
+    this.initialAuthentication.result.then((res) => {
       vxm.user.setUserIsAuth(res)
-    })
+    }).catch(() => vxm.user.setUserIsAuth(false))
     window.addEventListener('customerror', (e: any) => {
       if (
         e.detail.error.errors &&

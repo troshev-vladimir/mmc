@@ -1,8 +1,8 @@
 <template lang="pug">
 article.login
   .login__cont.cont
-    h1.login__caption.title {{ $t('caption') }}
-    form.login__form(@submit.prevent)
+    h1.login__caption.title {{ $t(desktopUrl === null ? 'caption' : 'desktop-caption') }}
+    form.login__form(v-show="desktopUrl === null || (desktopUrl && !busy && !redirected)", @submit.prevent)
       label.login__field
         input.login__input.input-text.text-small(
             type="email",
@@ -25,6 +25,7 @@ article.login
 
       .login__btn-box
         button.login__button.button_accent.text(
+          :disabled="busy || redirected",
           @click="sendForm"
         ) {{ $t('login') }}
       //- .login__btn-box.mt-6
@@ -43,7 +44,7 @@ article.login
 
 <script lang="ts">
 import "@/assets/styles/imports/login.sass";
-import { Component, Prop, Vue } from "vue-property-decorator";
+import { Component, Inject, Prop, Vue } from "vue-property-decorator";
 import { Route } from "vue-router";
 import api from "@/api";
 import storage from "@/storage";
@@ -58,6 +59,26 @@ declare global {
 @Component
 export default class TheLogin extends Vue {
   @Prop({ type: Object, default: {} }) readonly prevPage!: Route;
+  @Inject({ default: null }) readonly initialAuthentication!: {
+    fullPath: string; used: boolean; result: Promise<boolean>;
+  } | null;
+
+  busy = false;
+  redirected = false;
+
+  get desktopUrl(): string | null {
+    const keys = ["state", "code_challenge", "code_challenge_method", "redirect_uri"];
+    const query = this.$route.query;
+    if (!keys.some(key => key in query)) return null;
+    const params = new URLSearchParams();
+    for (const key of keys) {
+      const value = query[key];
+      if (typeof value !== "string" || !value.trim()) return "";
+      params.set(key, value);
+    }
+    if (query.code_challenge_method !== "S256" || !process.env.VUE_APP_API_URL) return "";
+    return process.env.VUE_APP_API_URL.replace(/\/$/, "") + "/api/Desktop/Login?" + params;
+  }
 
   email = "";
   requiredEmail = false;
@@ -66,17 +87,27 @@ export default class TheLogin extends Vue {
   remember = false;
 
   async sendForm() {
+    if (this.busy || this.redirected || this.desktopUrl === "") return;
     if (!this.email.length) return this.setRequiredEmail();
     if (!this.password.length) return this.setRequiredPassword();
+    const route = this.$route;
+    this.busy = true;
     try {
       await api.authorize.login(this.email, this.password, this.remember);
+      if (this.redirected || this.$route !== route) return;
       await api.authorize.getUser();
-      const isAuth = await api.authorize.isAuthenticated();
+      const isAuth = await api.authorize.isAuthenticated(this.desktopUrl !== null);
+      if (this.redirected || this.$route !== route) return;
       vxm.user.setUserIsAuth(isAuth);
+      if (this.desktopUrl !== null && isAuth !== true) throw new Error("Not authenticated");
       await this.redirect();
     } catch (error) {
+      if (!this.redirected && this.$route === route && this.desktopUrl !== null)
+        this.openErrorModal(String(this.$t("desktop-error")));
       console.log(error);
       return;
+    } finally {
+      this.busy = false;
     }
   }
   setRequiredEmail() {
@@ -96,6 +127,13 @@ export default class TheLogin extends Vue {
   }
 
   async redirect() {
+    if (this.redirected) return;
+    if (this.desktopUrl !== null) {
+      if (!this.desktopUrl) return this.openErrorModal(String(this.$t("desktop-error")));
+      this.redirected = true;
+      window.location.replace(this.desktopUrl);
+      return;
+    }
     const storagePrevPage = storage.pageFromLogin;
     if (storagePrevPage) {
       storage.pageFromLogin = null;
@@ -139,8 +177,30 @@ export default class TheLogin extends Vue {
     return url;
   }
 
-  mounted() {
+  async mounted() {
+    if (this.desktopUrl !== null) {
+      if (!this.desktopUrl) return this.openErrorModal(String(this.$t("desktop-error")));
+      const route = this.$route;
+      const initial = this.initialAuthentication;
+      const reuse = initial && !initial.used && initial.fullPath === route.fullPath;
+      if (reuse && initial) initial.used = true;
+      this.busy = true;
+      try {
+        const isAuth = await (reuse && initial ? initial.result : api.authorize.isAuthenticated(true));
+        if (isAuth === true && this.$route === route) await this.redirect();
+      } catch (error) {
+        if (!this.redirected && this.$route === route)
+          this.openErrorModal(String(this.$t("desktop-error")));
+      } finally {
+        this.busy = false;
+      }
+      return;
+    }
     if (vxm.user.userIsAuth) this.$router.replace({ name: "Home" });
+  }
+
+  beforeDestroy() {
+    this.redirected = true;
   }
 }
 </script>
@@ -149,6 +209,8 @@ export default class TheLogin extends Vue {
 {
   "ru": {
     "caption": "Вход в систему",
+    "desktop-caption": "Вход в приложение MMC Flash",
+    "desktop-error": "Не удалось войти. Попробуйте ещё раз или начните вход заново из приложения MMC Flash.",
     "mail": "Электронная почта",
     "password": "Пароль",
     "remember": "Запомнить меня?",
@@ -159,6 +221,8 @@ export default class TheLogin extends Vue {
   },
   "en": {
     "caption": "Log in",
+    "desktop-caption": "Sign in to MMC Flash",
+    "desktop-error": "Could not sign in. Try again or start signing in again from the MMC Flash app.",
     "mail": "E-mail",
     "password": "Password",
     "remember": "Remember me?",

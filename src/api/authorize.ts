@@ -103,11 +103,12 @@ export default class AuthorizeMethods {
     AuthorizeMethods.cleanLoginInfo();
   }
 
-  public async isAuthenticated(): Promise<boolean> {
+  public async isAuthenticated(throwOnError = false): Promise<boolean> {
     try {
       return await fetchWrapper<boolean>(`/api/Authorize/IsAuthenticated`, {});
     } catch (error) {
       AuthorizeMethods.cleanLoginInfo();
+      if (throwOnError) throw error;
       return false;
     }
   }
