@@ -5,6 +5,7 @@
         tr.mmc-flash__trow
           th.mmc-flash__th.text-small {{ $t('name') }}
           th.mmc-flash__th.text-small {{ $t('price') }}
+          th.mmc-flash__th.text-small.text-center {{ $t('equipment') }}
           th.mmc-flash__th.text-small.hide-on-tablet {{ $t('options') }}
           th.mmc-flash__th.text-small.hide-on-mobile {{ $t('brand') }}
       tbody.mmc-flash__body
@@ -26,6 +27,19 @@
             .mmc-flash__descr-note(v-if="getDescription(module.descr)")
               .mmc-flash__descr-note-box(v-html="getDescription(module.descr)")
           td.mmc-flash__cell {{ getPrice(module.price) }}
+          td.mmc-flash__cell.text-center
+            button.mmc-flash__equipment(
+              v-if="module.id !== 'MmcKeyWh'"
+              type="button"
+              :aria-label="$t('equipment-hint.' + getEquipment(module.id))"
+            )
+              img.mmc-flash__equipment-image(
+                :src="getEquipment(module.id) === 'hw' ? '/img/mmc-flash/adapter-equipment.webp' : '/img/mmc-flash/obd-equipment.webp'"
+                width="64" height="36" alt="" loading="lazy"
+              )
+              span {{ getEquipment(module.id) === 'hw' ? 'MMC HW' : 'J2534' }}
+              span.mmc-flash__option-note(role="tooltip") {{ $t('equipment-hint.' + getEquipment(module.id)) }}
+            span(v-else) —
           td.mmc-flash__cell.hide-on-tablet
             div(v-if="module.id === 'MmcKeyWh'")
             ul.mmc-flash__option-list(v-else-if="module.options.length" )
@@ -67,6 +81,8 @@ import { Component, Prop, Vue, Watch } from "vue-property-decorator";
 import { MmcStoreInterface } from "@/interfaces/mmc-store";
 import numberFormatter from "@/additionally/formatters";
 
+const equipmentByModule: Record<string, "hw" | "j2534"> = {};
+
 @Component({})
 export default class TheMmcTableCopy extends Vue {
   @Prop(String) readonly value!: string;
@@ -79,6 +95,14 @@ export default class TheMmcTableCopy extends Vue {
   modulesId: Array<string> = [];
   isOpenModalDescription = false;
   description = "";
+
+  getEquipment(id: string): "hw" | "j2534" {
+    // Temporary preview: replace random assignment with the equipment field from the API.
+    if (!equipmentByModule[id]) {
+      equipmentByModule[id] = Math.random() < 0.5 ? "hw" : "j2534";
+    }
+    return equipmentByModule[id];
+  }
 
   getName(names: Array<MmcStoreInterface.ModuleName>): string {
     const name: MmcStoreInterface.ModuleName = names.find(
@@ -159,12 +183,53 @@ export default class TheMmcTableCopy extends Vue {
 }
 </script>
 
+<style lang="scss" scoped>
+.mmc-flash__equipment-image {
+  height: 36px;
+  object-fit: contain;
+}
+
+.mmc-flash__equipment {
+  position: relative;
+  font-size: 12px;
+
+  .mmc-flash__option-note {
+    bottom: calc(100% + 8px);
+    left: auto;
+    right: 0;
+    text-align: left;
+
+    &::before,
+    &::after {
+      left: auto;
+      right: 24px;
+    }
+  }
+}
+
+@media screen and (max-width: 600px) {
+  .mmc-flash__th,
+  .mmc-flash__cell {
+    padding: 10px 8px;
+  }
+
+  .mmc-flash__cell_name {
+    padding-right: 40px;
+  }
+}
+</style>
+
 <i18n>
 {
   "ru": {
     "placeholder": "Искать",
     "name": "Наименование",
     "price": "Цена",
+    "equipment": "Оборудование",
+    "equipment-hint": {
+      "hw": "Для работы требуется устройство MMC Flash HW.",
+      "j2534": "Для работы требуется совместимый J2534-адаптер. Устройство MMC Flash HW не требуется."
+    },
     "options": "Опции",
     "brand": "Бренд",
     "empty": "Ничего не найдено по запросу",
@@ -177,6 +242,11 @@ export default class TheMmcTableCopy extends Vue {
     "placeholder": "Search",
     "name": "Name",
     "price": "Price",
+    "equipment": "Equipment",
+    "equipment-hint": {
+      "hw": "An MMC Flash HW device is required.",
+      "j2534": "A compatible J2534 adapter is required. An MMC Flash HW device is not required."
+    },
     "options": "Options",
     "brand": "Brand",
     "empty": "Nothing found on request",

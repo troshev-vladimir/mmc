@@ -4,8 +4,8 @@
     h1.mmc-flesh-front__title(v-html="$t('title')")
     .mmc-flesh-front__content
       picture.mmc-flesh-front__img
-        source(srcset="/img/MMC_HW.webp" type="image/webp")
-        img(src="/img/MMC_HW.png", loading="lazy" alt='usb-key')
+        source(srcset="/img/adapter-hero.webp" type="image/webp")
+        img(src="/img/adapter-hero.webp", width="824", height="460", loading="lazy" alt="MMC Flash HW")
       .mmc-flesh-front__text
         p(v-html="$t('p[0]')")
         p(v-html="$t('p[1]')")
@@ -27,19 +27,19 @@ export default class MmcFlashFrontCopy extends Vue {}
   "ru": {
     "title": "MMC Flash HardWare",
     "p": [
-      "Прежде чем приобрести модули, вам необходимо устройство MMC Flash HardWare",
-      "Устройство является интерфейсом для подключения к ЭБУ \"на столе\"",
+      "Для работы модулей требуется MMC Flash HW или совместимый J2534-адаптер. Требуемое оборудование указано в таблице",
+      "MMC Flash HW является интерфейсом для подключения к ЭБУ \"на столе\"",
       "Для работы MMC Flash HardWare нужен доступ в интернет",
-      "Устройство приобретается только один раз и только вместе с одним или несколькими модулями"
+      "Устройство MMC Flash HW приобретается только один раз и только вместе с одним или несколькими модулями"
     ]
   },
   "en": {
     "title": "MMC Flash HardWare",
     "p": [
-      "Before purchasing modules, you need an MMC Flash HardWare device",
-      "The device serves as an interface for connecting to an ECU \"on the bench.\"",
+      "Modules require MMC Flash HW or a compatible J2534 adapter. The required equipment is listed in the table.",
+      "MMC Flash HW serves as an interface for connecting to an ECU \"on the bench.\"",
       "Internet access is required for MMC Flash Hardware to operate.",
-      "The device is purchased only once and only together with one or more modules."
+      "The MMC Flash HW device is purchased only once and only together with one or more modules."
     ]
   }
 }
