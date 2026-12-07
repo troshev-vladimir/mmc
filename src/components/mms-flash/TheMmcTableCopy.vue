@@ -31,14 +31,14 @@
             button.mmc-flash__equipment(
               v-if="module.id !== 'MmcKeyWh'"
               type="button"
-              :aria-label="$t('equipment-hint.' + getEquipment(module.id))"
+              :aria-label="$t('equipment-hint.' + getEquipment(module))"
             )
               img.mmc-flash__equipment-image(
-                :src="getEquipment(module.id) === 'hw' ? '/img/mmc-flash/adapter-equipment.webp' : '/img/mmc-flash/obd-equipment.webp'"
+                :src="getEquipment(module) === 'hw' ? '/img/mmc-flash/adapter-equipment.webp' : '/img/mmc-flash/obd-equipment.webp'"
                 width="64" height="36" alt="" loading="lazy"
               )
-              span {{ getEquipment(module.id) === 'hw' ? 'MMC HW' : 'J2534' }}
-              span.mmc-flash__option-note(role="tooltip") {{ $t('equipment-hint.' + getEquipment(module.id)) }}
+              span {{ getEquipment(module) === 'hw' ? 'MMC HW' : 'J2534' }}
+              span.mmc-flash__option-note(role="tooltip") {{ $t('equipment-hint.' + getEquipment(module)) }}
             span(v-else) —
           td.mmc-flash__cell.hide-on-tablet
             div(v-if="module.id === 'MmcKeyWh'")
@@ -81,8 +81,6 @@ import { Component, Prop, Vue, Watch } from "vue-property-decorator";
 import { MmcStoreInterface } from "@/interfaces/mmc-store";
 import numberFormatter from "@/additionally/formatters";
 
-const equipmentByModule: Record<string, "hw" | "j2534"> = {};
-
 @Component({})
 export default class TheMmcTableCopy extends Vue {
   @Prop(String) readonly value!: string;
@@ -96,12 +94,8 @@ export default class TheMmcTableCopy extends Vue {
   isOpenModalDescription = false;
   description = "";
 
-  getEquipment(id: string): "hw" | "j2534" {
-    // Temporary preview: replace random assignment with the equipment field from the API.
-    if (!equipmentByModule[id]) {
-      equipmentByModule[id] = Math.random() < 0.5 ? "hw" : "j2534";
-    }
-    return equipmentByModule[id];
+  getEquipment(module: MmcStoreInterface.Module): "hw" | "j2534" {
+    return module.isHw === false ? "j2534" : "hw";
   }
 
   getName(names: Array<MmcStoreInterface.ModuleName>): string {

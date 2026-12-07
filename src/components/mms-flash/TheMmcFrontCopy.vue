@@ -11,6 +11,7 @@
         p(v-html="$t('p[1]')")
         p(v-html="$t('p[2]')")
         p(v-html="$t('p[3]')")
+        a.button_blue.text.px-6.py-3(href="https://api.mmcflash.ru:8888/ReleasesHw/MmcFlash.App.Setup.x86.exe" target="_blank" rel="noopener noreferrer") {{ $t('download') }}
 </template>
 
 <script lang="ts">
@@ -26,6 +27,7 @@ export default class MmcFlashFrontCopy extends Vue {}
 {
   "ru": {
     "title": "MMC Flash HardWare",
+    "download": "Скачать программу",
     "p": [
       "Для работы модулей требуется MMC Flash HW или совместимый J2534-адаптер. Требуемое оборудование указано в таблице",
       "MMC Flash HW является интерфейсом для подключения к ЭБУ \"на столе\"",
@@ -35,6 +37,7 @@ export default class MmcFlashFrontCopy extends Vue {}
   },
   "en": {
     "title": "MMC Flash HardWare",
+    "download": "Download software",
     "p": [
       "Modules require MMC Flash HW or a compatible J2534 adapter. The required equipment is listed in the table.",
       "MMC Flash HW serves as an interface for connecting to an ECU \"on the bench.\"",
@@ -109,9 +112,9 @@ export default class MmcFlashFrontCopy extends Vue {}
       }
     }
 
-    button {
+    .button_blue {
       margin-left: auto;
-      display: block;
+      display: table;
     }
   }
 }

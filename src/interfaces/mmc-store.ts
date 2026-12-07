@@ -35,6 +35,7 @@ export namespace MmcStoreInterface {
   }
   export interface Module {
     id: string;
+    isHw?: boolean;
     ids: Array<MmcStoreInterface.ModuleIds>;
     brands: Array<string>;
     options: Array<MmcStoreInterface.Option>;
