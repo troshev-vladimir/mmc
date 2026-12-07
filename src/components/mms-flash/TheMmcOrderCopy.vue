@@ -111,6 +111,9 @@ export default class TheMmcOrderCopy extends Vue {
   }
 
   get isKeySelectedWithModule() {
+    if (this.modules.every(module =>
+      module.isHw === false && !["MmcKeyWh", "61", "MMCKeyDelivery"].includes(module.id)
+    )) return true;
     return this.isKeySelected ? this.isKey > 0 : this.isKeyExistsOrSelectedToBy && this.isKey;
   }
 

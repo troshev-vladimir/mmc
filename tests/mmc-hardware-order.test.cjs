@@ -47,6 +47,7 @@ function fixture(currencyId, ids, { licence = "", dealer = false, keyRequired = 
   const vxm = { user: { user: { currencyId, emailConfirmed: true } } };
   const store = loadComponent("TheMmcFlashCopy.vue", vxm);
   store.modulesAll = ["MmcKeyWh", "61", "hardware-module"].map((id) => ({ id }));
+  store.modulesAll.push({ id: "j2534-module", isHw: false }, { id: "j2534-other", isHw: false });
   store.isDiller = dealer;
   store.isMmcKeyRequired = keyRequired;
   store.selectModules(ids);
@@ -126,6 +127,51 @@ for (const licence of ["", "existing-license"]) {
   order.sendOrder();
   assert.equal(order.emailUnconfirmed, true);
   assert.equal(events.length, 0, "email confirmation is still required");
+}
+
+for (const currencyId of [1, 2, 3]) {
+  for (const keyRequired of [true, false]) {
+    for (const ids of [["j2534-module"], ["j2534-module", "j2534-other"]]) {
+      const { order, store, events, vxm } = fixture(currencyId, ids, { keyRequired });
+      assert.equal(order.isDisabledButton, false, "J2534 modules can be bought without an HW licence");
+      order.sendOrder();
+      assert.deepEqual(events, [["send-order", ""]]);
+      events.length = 0;
+      store.isAuth = false;
+      order.sendOrder();
+      assert.equal(order.isDisabledButton, true);
+      assert.equal(events.length, 0, "J2534 checkout still requires authentication");
+      store.isAuth = true;
+      vxm.user.user.emailConfirmed = false;
+      order.sendOrder();
+      assert.equal(order.emailUnconfirmed, true);
+      assert.equal(events.length, 0, "J2534 checkout still requires email confirmation");
+      store.selectModules([]);
+      assert.equal(order.isDisabledButton, true, "an empty J2534 cart must remain disabled");
+    }
+  }
+  for (const isHw of [true, undefined]) {
+    for (const licence of ["", "existing-license"]) {
+      const { order, store, events } = fixture(currencyId, ["hardware-module", "j2534-module"], { licence });
+      store.modulesAll.find(module => module.id === "hardware-module").isHw = isHw;
+      assert.equal(order.isDisabledButton, !licence, "mixed and unknown-equipment orders retain the licence requirement");
+      order.sendOrder();
+      assert.equal(events.length, licence ? 1 : 0);
+      order.removeModule("hardware-module");
+      order.key = "";
+      assert.equal(order.isDisabledButton, false, "removing the HW module enables a J2534-only order");
+    }
+  }
+  const { order, store } = fixture(currencyId, ["MmcKeyWh", "j2534-module"]);
+  assert.equal(order.isDisabledButton, false, "a device with a module retains the existing purchase behaviour");
+  order.removeModule("j2534-module");
+  store.modulesChecked.forEach(module => { module.isHw = false; });
+  assert.equal(order.isDisabledButton, true, "a device and delivery cannot bypass the module requirement");
+}
+{
+  const { order, store } = fixture(2, ["61"]);
+  store.modulesChecked[0].isHw = false;
+  assert.equal(order.isDisabledButton, true, "the update product retains the existing licence requirement");
 }
 
 console.log("MMC Hardware order checks passed");

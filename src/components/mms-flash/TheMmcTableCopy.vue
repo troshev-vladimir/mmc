@@ -29,7 +29,7 @@
           td.mmc-flash__cell {{ getPrice(module.price) }}
           td.mmc-flash__cell.text-center
             button.mmc-flash__equipment(
-              v-if="module.id !== 'MmcKeyWh'"
+              v-if="module.id !== 'MmcKeyWh' && getEquipment(module) !== null"
               type="button"
               :aria-label="$t('equipment-hint.' + getEquipment(module))"
             )
@@ -94,8 +94,9 @@ export default class TheMmcTableCopy extends Vue {
   isOpenModalDescription = false;
   description = "";
 
-  getEquipment(module: MmcStoreInterface.Module): "hw" | "j2534" {
-    return module.isHw === false ? "j2534" : "hw";
+  getEquipment(module: MmcStoreInterface.Module): "hw" | "j2534" | null {
+    if (module.isHw === true) return "hw";
+    return module.isHw === false ? "j2534" : null;
   }
 
   getName(names: Array<MmcStoreInterface.ModuleName>): string {
